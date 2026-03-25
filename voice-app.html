@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق تحويل الصوت إلى نص</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-hover: #7c3aed;
+            --secondary: #ec4899;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Tajawal', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background Gradients */
+        .bg-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+            background: #0f172a;
+        }
+
+        .shape {
+            position: absolute;
+            filter: blur(80px);
+            opacity: 0.6;
+            animation: float 20s infinite alternate ease-in-out;
+        }
+
+        .shape-1 {
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, var(--primary) 0%, transparent 70%);
+            top: -100px;
+            right: -100px;
+        }
+
+        .shape-2 {
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, var(--secondary) 0%, transparent 70%);
+            bottom: -200px;
+            left: -100px;
+            animation-delay: -5s;
+        }
+
+        .shape-3 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #3b82f6 0%, transparent 70%);
+            top: 40%;
+            left: 40%;
+            animation-delay: -10s;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            33% {
+                transform: translate(30px, -50px) scale(1.1);
+            }
+
+            66% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
+
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+        }
+
+        /* Container */
+        .app-wrapper {
+            width: 100%;
+            max-width: 1100px;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2rem;
+            z-index: 1;
+        }
+
+        @media (max-width: 900px) {
+            .app-wrapper {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-panel {
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .main-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #fff, #d8b4fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 3rem;
+            font-size: 1.1rem;
+        }
+
+        /* Mic Button Area */
+        .mic-container {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 2rem;
+        }
+
+        .mic-btn {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border: none;
+            color: white;
+            font-size: 2.5rem;
+            cursor: pointer;
+            z-index: 10;
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mic-btn:hover {
+            transform: scale(1.08) translateY(-5px);
+            box-shadow: 0 15px 35px rgba(139, 92, 246, 0.6);
+        }
+
+        /* Ripples */
+        .ripple {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            opacity: 0;
+            z-index: 1;
+        }
+
+        .mic-container.recording .ripple:nth-child(2) {
+            animation: ripple-anim 2s infinite linear;
+        }
+
+        .mic-container.recording .ripple:nth-child(3) {
+            animation: ripple-anim 2s infinite linear 0.6s;
+        }
+
+        .mic-container.recording .ripple:nth-child(4) {
+            animation: ripple-anim 2s infinite linear 1.2s;
+        }
+
+        .mic-container.recording .mic-btn {
+            background: linear-gradient(135deg, #f43f5e, #e11d48);
+            box-shadow: 0 10px 25px rgba(225, 29, 72, 0.5);
+            animation: mic-pulse 1.5s infinite;
+        }
+
+        @keyframes ripple-anim {
+            0% {
+                transform: scale(1);
+                opacity: 0.8;
+            }
+
+            100% {
+                transform: scale(2.5);
+                opacity: 0;
+            }
+        }
+
+        @keyframes mic-pulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(0.95);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        /* Status & Waveform */
+        .status-area {
+            min-height: 60px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .status-text {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .mic-container.recording~.status-area .status-text {
+            color: #fca5a5;
+        }
+
+        .visualizer {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            height: 40px;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.3s;
+        }
+
+        .visualizer.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .bar {
+            width: 4px;
+            height: 8px;
+            background: var(--primary);
+            border-radius: 4px;
+            transition: height 0.1s ease;
+        }
+
+        .visualizer.active .bar {
+            animation: viz-bounce 1s ease-in-out infinite;
+            background: #f43f5e;
+        }
+
+        .bar:nth-child(1) {
+            animation-delay: 0.0s;
+        }
+
+        .bar:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .bar:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .bar:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .bar:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        .bar:nth-child(6) {
+            animation-delay: 0.2s;
+        }
+
+        .bar:nth-child(7) {
+            animation-delay: 0.1s;
+        }
+
+        @keyframes viz-bounce {
+
+            0%,
+            100% {
+                height: 8px;
+            }
+
+            50% {
+                height: 35px;
+            }
+        }
+
+        /* Result Area inside Main */
+        .result-container {
+            width: 100%;
+            margin-top: 2rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: none;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideUp 0.5s forwards;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            padding-bottom: 0.8rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-header h3 {
+            font-size: 1.1rem;
+            color: #d8b4fe;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 10px;
+        }
+
+        .icon-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: white;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .icon-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .result-content {
+            font-size: 1.15rem;
+            line-height: 1.7;
+            text-align: right;
+            color: var(--text-main);
+            min-height: 50px;
+        }
+
+        /* History Sidebar */
+        .history-panel {
+            padding: 2rem;
+        }
+
+        .history-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1.5rem;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .history-header i {
+            color: var(--secondary);
+        }
+
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            overflow-y: auto;
+            max-height: calc(100vh - 200px);
+            padding-right: 5px;
+        }
+
+        /* Custom Scrollbar for history */
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .history-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--primary);
+            transform: scaleY(0);
+            transition: transform 0.3s ease;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateX(-5px);
+        }
+
+        .history-item:hover::before {
+            transform: scaleY(1);
+        }
+
+        .h-time {
+            font-size: 0.85rem;
+            color: #d8b4fe;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .h-text {
+            font-size: 1rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .no-history {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 2rem 0;
+            font-style: italic;
+        }
+
+        /* Loading Spinner inside Action Area */
+        .loader {
+            width: 30px;
+            height: 30px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--secondary);
+            animation: spin 1s ease-in-out infinite;
+            display: inline-block;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 12px 28px;
+            border-radius: 50px;
+            font-weight: 500;
+            box-shadow: 0 10px 25px rgba(139, 92, 246, 0.5);
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            opacity: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Animated Background -->
+    <div class="bg-shapes">
+        <div class="shape shape-1"></div>
+        <div class="shape shape-2"></div>
+        <div class="shape shape-3"></div>
+    </div>
+
+    <div class="toast" id="toast">
+        <i class="fa-solid fa-check-circle"></i>
+        <span>تم النسخ بنجاح!</span>
+    </div>
+
+    <div class="app-wrapper">
+        <!-- Main Area -->
+        <div class="glass-panel main-panel">
+            <h1>المساعـد الصوتـي</h1>
+            <p class="subtitle">تحدث بحرية وسنقوم بتحويل صوتك إلى نص بدقة عالية</p>
+
+            <div class="mic-container" id="micContainer" onclick="toggleRecording()">
+                <!-- Ripples for active state -->
+                <div class="ripple"></div>
+                <div class="ripple"></div>
+                <div class="ripple"></div>
+
+                <!-- Main Button -->
+                <button class="mic-btn" id="micBtn">
+                    <i class="fa-solid fa-microphone"></i>
+                </button>
+            </div>
+
+            <div class="status-area">
+                <div class="visualizer" id="visualizer">
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                    <div class="bar"></div>
+                </div>
+                <div class="status-text" id="statusText">انقر على المايكروفون للبدء</div>
+                <div id="loadingIndicator" style="display: none; margin-top: 10px;">
+                    <div class="loader"></div>
+                </div>
+            </div>
+
+            <!-- Result Box -->
+            <div class="result-container" id="resultBox">
+                <div class="result-header">
+                    <h3><i class="fa-solid fa-align-right"></i> النص المحوّل</h3>
+                    <div class="action-btns">
+                        <button class="icon-btn" onclick="copyResult()" title="نسخ النص">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        <button class="icon-btn" onclick="clearResult()" title="مسح">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="result-content" id="resultText">
+                    <!-- Text goes here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- History Area -->
+        <div class="glass-panel history-panel">
+            <div class="history-header">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>السجل</span>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="no-history">لا توجد تسجيلات سابقة</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Config ---
+        const N8N_WEBHOOK_URL = "https://n8n.srv1206282.hstgr.cloud/webhook/yellow-neon-voice";
+
+        // --- State ---
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let historyData = JSON.parse(localStorage.getItem('voiceAppHistV2')) || [];
+
+        // --- Elements ---
+        const micContainer = document.getElementById('micContainer');
+        const micBtn = document.getElementById('micBtn');
+        const visualizer = document.getElementById('visualizer');
+        const statusText = document.getElementById('statusText');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultBox = document.getElementById('resultBox');
+        const resultText = document.getElementById('resultText');
+        const historyList = document.getElementById('historyList');
+        const toast = document.getElementById('toast');
+
+        // --- Audio Context for SFX ---
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        function playSfx(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+
+            if (type === 'start') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.exponentialRampToValueAtTime(1200, now + 0.15);
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'stop') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(1200, now);
+                osc.frequency.exponentialRampToValueAtTime(400, now + 0.15);
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.3, now + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now); osc.stop(now + 0.3);
+            } else if (type === 'success') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.linearRampToValueAtTime(900, now + 0.1);
+                osc.frequency.linearRampToValueAtTime(1400, now + 0.2);
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.1, now + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+                osc.start(now); osc.stop(now + 0.5);
+            }
+        }
+
+        async function toggleRecording() {
+            if (isRecording) stopRecording();
+            else startRecording();
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = e => {
+                    if (e.data.size > 0) audioChunks.push(e.data);
+                };
+
+                mediaRecorder.onstart = () => {
+                    isRecording = true;
+                    micContainer.classList.add('recording');
+                    visualizer.classList.add('active');
+                    micBtn.innerHTML = '<i class="fa-solid fa-stop"></i>';
+                    statusText.textContent = "جاري الاستماع... انقر للإيقاف";
+                    resultBox.classList.remove('show');
+                    playSfx('start');
+                };
+
+                mediaRecorder.onstop = async () => {
+                    isRecording = false;
+                    micContainer.classList.remove('recording');
+                    visualizer.classList.remove('active');
+                    micBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+                    playSfx('stop');
+
+                    stream.getTracks().forEach(t => t.stop());
+
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    sendToServer(blob);
+                };
+
+                mediaRecorder.start();
+            } catch (err) {
+                console.error(err);
+                alert("يرجى السماح بالوصول إلى المايكروفون.");
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+        }
+
+        async function sendToServer(blob) {
+            statusText.textContent = "جاري التحليل والمعالجة...";
+            loadingIndicator.style.display = 'block';
+
+            const fd = new FormData();
+            fd.append("audio", blob, "voice.webm");
+
+            try {
+                const res = await fetch(N8N_WEBHOOK_URL, { method: 'POST', body: fd });
+                if (!res.ok) throw new Error("Server error");
+                const data = await res.json();
+                showResult(data.text || "لم يتم التعرف على أي نص.");
+            } catch (err) {
+                console.error(err);
+                statusText.textContent = "حدث خطأ في الاتصال بالسيرفر.";
+                loadingIndicator.style.display = 'none';
+            }
+        }
+
+        function showResult(text) {
+            loadingIndicator.style.display = 'none';
+            statusText.textContent = "اكتمل التحويل بنجاح!";
+            playSfx('success');
+
+            resultText.textContent = text;
+            resultBox.classList.add('show');
+
+            addToHistory(text);
+        }
+
+        function addToHistory(text) {
+            const time = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            historyData.unshift({ text, time });
+            if (historyData.length > 8) historyData.pop();
+            localStorage.setItem('voiceAppHistV2', JSON.stringify(historyData));
+            renderHistory();
+        }
+
+        function renderHistory() {
+            if (historyData.length === 0) {
+                historyList.innerHTML = '<div class="no-history">لا توجد تسجيلات سابقة</div>';
+                return;
+            }
+            historyList.innerHTML = '';
+            historyData.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+                div.innerHTML = `
+                    <div class="h-time"><i class="fa-regular fa-clock"></i> ${item.time}</div>
+                    <div class="h-text">${item.text}</div>
+                `;
+                div.onclick = () => {
+                    resultText.textContent = item.text;
+                    resultBox.classList.add('show');
+                };
+                // small staggered animation
+                div.style.animation = `slideUp 0.3s ease forwards ${idx * 0.05}s`;
+                div.style.opacity = '0';
+                historyList.appendChild(div);
+            });
+        }
+
+        function copyResult() {
+            if (!resultText.textContent.trim()) return;
+            navigator.clipboard.writeText(resultText.textContent).then(() => {
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2500);
+            });
+        }
+
+        function clearResult() {
+            resultBox.classList.remove('show');
+            setTimeout(() => { resultText.textContent = ""; }, 300);
+            statusText.textContent = "انقر على المايكروفون للبدء";
+        }
+
+        // Init
+        renderHistory();
+
+    </script>
+</body>
+
+</html>
